@@ -4,7 +4,7 @@
 
 Projeto que montei na [Lizard](https://datalizard.tech), que vende validação de renda com Open Finance para administradoras de consórcio. Os agentes leem as caixas de entrada, escrevem as mensagens, enviam e registram tudo no HubSpot. Nenhuma mensagem sai sem a minha aprovação.
 
-👉 **[Abra a página interativa](index.html)** para ver o mapa dos agentes e a simulação de um dia real. Ela funciona sem internet: baixe o arquivo e abra no navegador.
+👉 **[Abra a página interativa](https://romuloh21.github.io/openbot-vendas/)** para ver o mapa dos agentes e a simulação de um dia real. Ela também funciona sem internet: baixe o [`index.html`](index.html) e abra no navegador.
 
 ---
 
