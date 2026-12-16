@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenBot Vendas · operação comercial com 7 agentes de IA</title>
+<meta name="description" content="Como montei na Lizard uma operação de prospecção B2B com sete agentes de IA, aprovação humana em todo envio e o HubSpot como fonte única.">
+<style>
+  :root{
+    --bg:#f6f5f0; --paper:#ffffff; --ink:#17201b; --muted:#5d6a62; --line:#dcdfd6;
+    --green:#1f6b46; --green-2:#2f8f5f; --green-soft:#e3f0e8; --amber:#b5651d; --amber-soft:#f8ead9;
+    --blue:#2b5c8a; --blue-soft:#e2ecf5; --violet:#6a4c93; --violet-soft:#ece6f4;
+    --radius:14px; --mono:ui-monospace,"Cascadia Code","SFMono-Regular",Consolas,monospace;
+    --sans:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+  a{color:var(--green)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  header.top{position:sticky;top:0;z-index:20;background:rgba(246,245,240,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:56px;gap:16px}
+  .brand{font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+  .brand .dot{width:12px;height:12px;border-radius:50%;background:var(--green)}
+  nav.links{display:flex;gap:18px;font-size:14px;overflow-x:auto;white-space:nowrap}
+  nav.links a{color:var(--muted);text-decoration:none}
+  nav.links a:hover{color:var(--ink)}
+
+  .hero{padding:72px 0 40px}
+  .eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
+  h1{font-size:clamp(32px,5vw,52px);line-height:1.08;letter-spacing:-.025em;margin:14px 0 18px;max-width:17ch}
+  .lede{font-size:clamp(17px,2vw,20px);color:var(--muted);max-width:62ch;margin:0}
+  .byline{margin-top:22px;font-size:14px;color:var(--muted)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:40px}
+  .stat{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px 16px}
+  .stat b{display:block;font-size:30px;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .stat span{font-size:13.5px;color:var(--muted);line-height:1.35;display:block;margin-top:6px}
+
+  section{padding:56px 0;border-top:1px solid var(--line)}
+  h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.02em;line-height:1.15;margin:0 0 10px}
+  .sub{color:var(--muted);max-width:66ch;margin:0 0 28px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  @media (max-width:820px){.two{grid-template-columns:1fr}}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .card h3{margin:0 0 8px;font-size:17px}
+  ul.clean{margin:0;padding-left:18px}
+  ul.clean li{margin:6px 0}
+  .before li::marker{color:var(--amber)}
+  .after li::marker{color:var(--green)}
+  .tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;margin-bottom:10px}
+  .tag.amber{background:var(--amber-soft);color:var(--amber)}
+  .tag.green{background:var(--green-soft);color:var(--green)}
+
+  /* ---------- mapa ---------- */
+  .map-shell{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .map-scroll{overflow-x:auto}
+  .map{position:relative;min-width:880px;aspect-ratio:16/8.4}
+  .map svg{position:absolute;inset:0;width:100%;height:100%}
+  .edge{stroke:#c9cec4;stroke-width:1.6;fill:none;vector-effect:non-scaling-stroke;transition:stroke .25s,stroke-width .25s,opacity .25s}
+  .edge.dash{stroke-dasharray:5 5}
+  .edge.on{stroke:var(--green-2);stroke-width:3}
+  .map.dim .edge:not(.on){opacity:.35}
+  .node{position:absolute;transform:translate(-50%,-50%);background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;min-width:104px;text-align:center;cursor:pointer;font:inherit;color:inherit;transition:transform .2s,box-shadow .2s,border-color .2s,opacity .25s,background .2s}
+  .node:hover{box-shadow:0 6px 18px rgba(23,32,27,.10)}
+  .node:focus-visible{outline:3px solid var(--green-2);outline-offset:2px}
+  .node .n{font-weight:650;font-size:14.5px;line-height:1.2;display:block}
+  .node .r{font-size:12px;color:var(--muted);display:block;line-height:1.25;margin-top:2px}
+  .node.agent{border-color:#b8d3c3}
+  .node.human{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .node.human .r{color:#c6d0ca}
+  .node.sys{background:var(--blue-soft);border-color:#bcd0e3;border-radius:999px}
+  .node.crm{background:var(--amber-soft);border-color:#ebcfae}
+  .node.on{border-color:var(--green-2);box-shadow:0 0 0 4px rgba(47,143,95,.18);transform:translate(-50%,-50%) scale(1.06)}
+  .node.human.on{box-shadow:0 0 0 4px rgba(23,32,27,.18)}
+  .node.sel{border-color:var(--green);border-width:2.5px}
+  .map.dim .node:not(.on){opacity:.45}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;padding:12px 18px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid var(--line)}
+  .detail{padding:20px 22px;border-top:1px solid var(--line);display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:22px;min-height:170px}
+  @media (max-width:820px){.detail{grid-template-columns:1fr}}
+  .detail h3{margin:0 0 4px;font-size:19px}
+  .detail .mission{color:var(--muted);margin:0}
+  .detail h4{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+  .detail ul{margin:0;padding-left:18px;font-size:14.5px}
+  .detail .no li::marker{content:"✕  ";color:var(--amber)}
+  .detail .yes li::marker{content:"✓  ";color:var(--green)}
+  .hint{color:var(--muted);font-size:14px}
+
+  /* ---------- simulação ---------- */
+  .sim{display:grid;grid-template-columns:1fr 360px;gap:18px;align-items:start}
+  @media (max-width:980px){.sim{grid-template-columns:1fr}}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:20px;position:sticky;top:72px}
+  @media (max-width:980px){.panel{position:static}}
+  .panel .step-n{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+  .panel h3{margin:6px 0 8px;font-size:19px;line-height:1.25}
+  .panel p{margin:0 0 12px;font-size:15px}
+  .say{font-family:var(--mono);font-size:13.5px;background:var(--ink);color:#e9f2ec;padding:10px 12px;border-radius:10px;margin:0 0 12px;white-space:pre-wrap}
+  .say::before{content:"› ";color:#7fd1a2}
+  .artifact{font-family:var(--mono);font-size:12.5px;background:#fbfaf6;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;white-space:pre-wrap;color:#333;margin:0 0 12px;max-height:230px;overflow:auto}
+  .rule{font-size:13px;color:var(--green);background:var(--green-soft);border-radius:8px;padding:6px 10px;display:inline-block}
+  .controls{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+  button.btn{font:inherit;font-size:14px;font-weight:600;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:8px 14px;cursor:pointer}
+  button.btn:hover{border-color:#b9beb3}
+  button.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+  button.btn.primary:hover{background:#185a3a}
+  button.btn:disabled{opacity:.45;cursor:default}
+  .progress{height:4px;background:var(--line);border-radius:4px;margin-top:14px;overflow:hidden}
+  .progress i{display:block;height:100%;background:var(--green-2);width:0;transition:width .3s}
+  .steps{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px}
+  .steps button{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:var(--paper);font:600 12px var(--sans);color:var(--muted);cursor:pointer;padding:0}
+  .steps button.on{background:var(--green);border-color:var(--green);color:#fff}
+
+  /* ---------- princípios ---------- */
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .principle{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .principle .k{font-family:var(--mono);font-size:12px;color:var(--green);font-weight:600}
+  .principle h3{margin:6px 0 6px;font-size:16.5px;line-height:1.3}
+  .principle p{margin:0;color:var(--muted);font-size:14.5px}
+
+  /* ---------- timeline ---------- */
+  .timeline{position:relative;margin:0;padding:0;list-style:none}
+  .timeline::before{content:"";position:absolute;left:94px;top:6px;bottom:6px;width:2px;background:var(--line)}
+  .timeline li{display:grid;grid-template-columns:80px 1fr;gap:30px;padding:0 0 22px;position:relative}
+  .timeline li::before{content:"";position:absolute;left:89px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--green);border:3px solid var(--bg)}
+  .timeline li.todo::before{background:var(--paper);border:2px dashed var(--muted)}
+  .timeline .d{font-family:var(--mono);font-size:13.5px;color:var(--muted);text-align:right;padding-top:2px}
+  .timeline h3{margin:0 0 4px;font-size:16.5px}
+  .timeline p{margin:0;color:var(--muted);font-size:14.5px;max-width:70ch}
+  @media (max-width:600px){
+    .timeline::before{left:6px}
+    .timeline li{grid-template-columns:1fr;gap:2px;padding-left:26px}
+    .timeline li::before{left:1px}
+    .timeline .d{text-align:left}
+  }
+
+  /* ---------- lições ---------- */
+  details.lesson{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:0 18px;margin-bottom:10px}
+  details.lesson summary{cursor:pointer;padding:15px 0;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+  details.lesson summary::-webkit-details-marker{display:none}
+  details.lesson summary::after{content:"+";color:var(--muted);font-weight:400;font-size:20px;line-height:1}
+  details.lesson[open] summary::after{content:"–"}
+  details.lesson .body{padding:0 0 16px;color:var(--muted);font-size:15px}
+  details.lesson .body b{color:var(--ink)}
+
+  .stack{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px}
+  .chip small{color:var(--muted)}
+  footer{padding:40px 0 60px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#inicio"><span class="dot"></span>OpenBot Vendas</a>
+    <nav class="links" aria-label="Seções">
+      <a href="#problema">Problema</a>
+      <a href="#arquitetura">Arquitetura</a>
+      <a href="#dia">Um dia</a>
+      <a href="#principios">Princípios</a>
+      <a href="#linha">Linha do tempo</a>
+      <a href="#licoes">Lições</a>
+    </nav>
+  </div>
+</header>
+
+<main id="inicio">
+  <div class="wrap hero">
+    <div class="eyebrow">Projeto · Lizard · dezembro de 2026</div>
+    <h1>Uma operação comercial B2B tocada por sete agentes de IA</h1>
+    <p class="lede">Na Lizard, que vende validação de renda com Open Finance para administradoras de consórcio, montei uma operação de prospecção em que agentes de IA leem as caixas, escrevem as mensagens, enviam e registram tudo no CRM. Nenhuma mensagem sai sem a minha aprovação.</p>
+    <p class="byline">Rômulo Pereira · desenho, regras e condução, com o Claude (Claude Code) como par de arquitetura e auditoria</p>
+
+    <div class="stats" role="list">
+      <div class="stat" role="listitem"><b>7</b><span>agentes, cada um com um papel e uma lista do que não pode fazer</span></div>
+      <div class="stat" role="listitem"><b>76</b><span>regras de negócio numeradas, numa fonte única</span></div>
+      <div class="stat" role="listitem"><b>48</b><span>decisões registradas, com data e origem</span></div>
+      <div class="stat" role="listitem"><b>253</b><span>pessoas do histórico migradas para o HubSpot, com 0 falhas</span></div>
+      <div class="stat" role="listitem"><b>34</b><span>mensagens aprovadas e enviadas pelos agentes em 9 dias</span></div>
+      <div class="stat" role="listitem"><b>2</b><span>reuniões com administradoras marcadas nesse período</span></div>
+    </div>
+  </div>
+
+  <!-- PROBLEMA -->
+  <section id="problema">
+    <div class="wrap">
+      <h2>O ponto de partida</h2>
+      <p class="sub">A primeira versão dos agentes funcionava, mas ninguém sabia dizer por quê. Em 07/12 fiz um diagnóstico e decidi recomeçar do zero em vez de remendar.</p>
+      <div class="two">
+        <div class="card">
+          <span class="tag amber">Antes</span>
+          <h3>Instruções em seis camadas que se contradiziam</h3>
+          <ul class="clean before">
+            <li>Texto gravado nos agentes, memórias automáticas, skills e cerca de 15 documentos, cada um dizendo uma coisa.</li>
+            <li>Um protocolo dizia "só rascunhos", outro permitia enviar; um tinha teto de 5 ações, outro não tinha teto.</li>
+            <li>Papéis misturados: o agente de prospecção enviando pelo LinkedIn e comprovantes guardados na pasta de outro agente.</li>
+            <li>Nenhum registro único do que foi enviado: a prova estava em arquivos soltos e em conversas.</li>
+            <li>Vários modelos de mensagem "vigentes" ao mesmo tempo.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="tag green">Depois</span>
+          <h3>Uma pasta, um CRM, uma aprovação</h3>
+          <ul class="clean after">
+            <li>Uma pasta é a fonte única de regras; o texto gravado em cada agente é curto e aponta para ela.</li>
+            <li>O HubSpot é a única fonte de dados. Gmail e LinkedIn são só canais.</li>
+            <li>Sete agentes com fronteiras claras: só um envia, só um grava no CRM.</li>
+            <li>Todo dia termina com um fechamento que cruza aprovado × enviado × registrado.</li>
+            <li>Cada mensagem tem um código de modelo; mudar uma frase gera um código novo.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARQUITETURA -->
+  <section id="arquitetura">
+    <div class="wrap">
+      <h2>Quem faz o quê</h2>
+      <p class="sub">Clique em qualquer peça para ver a missão, o que faz e, tão importante quanto, o que é proibido de fazer. As linhas tracejadas são só leitura.</p>
+
+      <div class="map-shell">
+        <div class="map-scroll">
+          <div class="map" id="map">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" id="edges"></svg>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--ink)"></i>Pessoa</span>
+          <span><i style="background:#fff;border-color:#b8d3c3"></i>Agente de IA</span>
+          <span><i style="background:var(--blue-soft)"></i>Canal</span>
+          <span><i style="background:var(--amber-soft)"></i>CRM (fonte única)</span>
+        </div>
+        <div class="detail" id="detail" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- UM DIA -->
+  <section id="dia">
+    <div class="wrap">
+      <h2>Um dia de operação, passo a passo</h2>
+      <p class="sub">Reprodução do dia 11/12/2026: 7 de 7 mensagens aprovadas, enviadas, confirmadas nos canais e registradas no HubSpot. Use os botões ou as setas do teclado.</p>
+
+      <div class="sim">
+        <div class="map-shell">
+          <div class="map-scroll">
+            <div class="map" id="map2">
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" id="edges2"></svg>
+            </div>
+          </div>
+        </div>
+        <div class="panel" aria-live="polite">
+          <div class="step-n" id="stepN"></div>
+          <h3 id="stepT"></h3>
+          <div id="stepBody"></div>
+          <div class="progress"><i id="bar"></i></div>
+          <div class="controls">
+            <button class="btn" id="prev">← Anterior</button>
+            <button class="btn primary" id="next">Próximo →</button>
+            <button class="btn" id="play">▶ Rodar</button>
+          </div>
+          <div class="steps" id="dots" aria-label="Ir para o passo"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRINCÍPIOS -->
+  <section id="principios">
+    <div class="wrap">
+      <h2>As travas de segurança</h2>
+      <p class="sub">Agentes que escrevem e enviam em nome de uma pessoa precisam de limites que não dependam de boa vontade. Estes são os que mais pesaram.</p>
+      <div class="grid3">
+        <div class="principle"><div class="k">R-32</div><h3>Aprovação só vale digitada por mim</h3><p>O lote só sai com "Aprovo o lote AAAAMMDD" escrito no chat do agente coordenador. Quando o Claude repassou uma aprovação minha, o agente recusou, exatamente como desenhado.</p></div>
+        <div class="principle"><div class="k">RN-40</div><h3>Envio confere antes de enviar</h3><p>Janela de 8h às 18h, teto diário, destino igual ao do CRM e nenhuma mensagem nova da pessoa desde a fila. Se algo mudou, o item não sai.</p></div>
+        <div class="principle"><div class="k">Relato não é prova</div><h3>Toda afirmação traz evidência</h3><p>"Enviado" vem com link e horário da caixa de Enviados. O registro no CRM é conferido por uma segunda leitura, não pela palavra do agente.</p></div>
+        <div class="principle"><div class="k">Um papel por agente</div><h3>Só um envia, só um grava</h3><p>As ferramentas de envio aparecem no catálogo de todos os agentes. A separação é feita por instrução e auditada toda semana pelo Controle.</p></div>
+        <div class="principle"><div class="k">RN-11</div><h3>Teto diário e ritmo humano</h3><p>Começou com 5 mensagens no LinkedIn e 2 e-mails por dia, subiu para 10 + 6 com o processo estável. Intervalo mínimo entre envios.</p></div>
+        <div class="principle"><div class="k">RN-59</div><h3>Ler sem deixar rastro</h3><p>Antes de cada follow-up, o Farmer confere pelo nome se a pessoa respondeu. No LinkedIn lê só a prévia da conversa, para não marcar como lida.</p></div>
+        <div class="principle"><div class="k">Modelos com código</div><h3>Texto literal, versão explícita</h3><p>O agente troca só o nome e a assinatura. Uma frase sem comprovação saiu do modelo e o código passou de v2 para v3.</p></div>
+        <div class="principle"><div class="k">Uma por empresa</div><h3>Sem bombardear a conta</h3><p>Uma pessoa por empresa por vez e 30 dias sem nova mensagem à mesma pessoa, salvo resposta dela.</p></div>
+        <div class="principle"><div class="k">Ensaio</div><h3>Testar sem risco</h3><p>"ensaio de follow-up" roda tudo, gera a fila marcada ENSAIO e não envia nem grava nada. Foi assim que os follow-ups foram validados antes de serem liberados.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LINHA DO TEMPO -->
+  <section id="linha">
+    <div class="wrap">
+      <h2>Como foi construído</h2>
+      <p class="sub">Oito etapas em pouco mais de uma semana, cada decisão registrada num diário com número, data e quem decidiu.</p>
+      <ol class="timeline">
+        <li><div class="d">07/12</div><div><h3>Diagnóstico e mapa dos processos</h3><p>Levantamento das seis camadas de instrução e mapa de 15 processos comerciais. Decisão R-01: recomeçar do zero.</p></div></li>
+        <li><div class="d">08/12</div><div><h3>Desenho, preparação do CRM e migração</h3><p>Modelo operacional com papéis, regras e fluxogramas. No HubSpot: criação automática desligada, limpeza fora do perfil de cliente, propriedades novas de persona e situação. Migração do histórico de uma planilha para o CRM: 12 empresas e 129 contatos criados, 124 atualizados, 253 notas marcadas, 0 falhas.</p></div></li>
+        <li><div class="d">08/12</div><div><h3>Agentes criados, testados e no ar</h3><p>Seis agentes criados, canais e delegação testados, 110 novas entradas qualificadas e gravadas no CRM. Agentes antigos arquivados, não apagados. Primeiro lote real à noite: 6 de 7 enviados e registrados.</p></div></li>
+        <li><div class="d">09/12</div><div><h3>Follow-ups redesenhados</h3><p>Mapa de 15 etapas, regras RN-54 a RN-70, um sétimo agente só para calendário e texto de follow-up, guia de estilo e dois ensaios sem envio.</p></div></li>
+        <li><div class="d">10/12</div><div><h3>Follow-ups liberados e retomada de contatos</h3><p>Quando um vendedor saiu, os contatos dele entraram na operação com prioridade, marcados por uma propriedade própria no CRM. 16 mensagens no dia, todas registradas.</p></div></li>
+        <li><div class="d">11/12</div><div><h3>Primeira onda de follow-ups</h3><p>7 de 7 enviados e registrados. No mesmo dia saíram as mensagens a um diretor da Servopa, que respondeu em 14/12 e marcou reunião para 16/12. A Sponchiado, contatada em 10/12, marcou apresentação para 17/12.</p></div></li>
+        <li><div class="d">16/12</div><div><h3>Dia de teto triplicado</h3><p>Fila de 19 follow-ups e fila complementar de contas liberadas. O agente de envio parou o único e-mail porque a sessão do Gmail tinha caído, sem tentar outro caminho.</p></div></li>
+        <li class="todo"><div class="d">próximo</div><div><h3>Primeiro relatório semanal e regras v1.1</h3><p>O agente Controle audita a semana inteira e propõe uma mudança com evidência. Depois disso, avaliar o que pode rodar sem eu abrir o dia.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- LIÇÕES -->
+  <section id="licoes">
+    <div class="wrap">
+      <h2>O que aprendi</h2>
+      <p class="sub">A parte difícil de agentes em produção não é fazê-los escrever bem. É saber quando falharam em silêncio.</p>
+
+      <details class="lesson" open><summary>Uma regra precisa morar em um lugar só</summary><div class="body">Com instruções espalhadas, cada agente seguia a camada que lia primeiro. A correção foi tornar o texto gravado no agente quase vazio, só um ponteiro para a pasta de regras. <b>Mudar uma regra passou a ser editar um arquivo.</b></div></details>
+      <details class="lesson"><summary>Limite de uso trava sem avisar</summary><div class="body">Quando a conta do modelo batia o limite, o pedido ficava "na fila" e o turno terminava em um segundo, sem erro visível. Só aparecia no log do aplicativo. Trocar de conta também não bastava: o app guardava o token antigo até ser reiniciado. <b>Hoje isso está no manual de operação.</b></div></details>
+      <details class="lesson"><summary>Dado migrado não é dado confirmado</summary><div class="body">Dois de três e-mails vindos da planilha antiga voltaram. <b>Regra nova:</b> endereço migrado só é usado se outra fonte confirmar, e devolução vira marcação no CRM, não silêncio.</div></details>
+      <details class="lesson"><summary>Ler pode alterar o estado</summary><div class="body">Abrir uma conversa no LinkedIn marca como lida e muda o que a pessoa vê. O agente que lê respostas usa só a prévia da lista de conversas. <b>Leitura incompleta nunca conta como "sem resposta".</b></div></details>
+      <details class="lesson"><summary>O CRM não registra tudo sozinho</summary><div class="body">E-mail enviado pelo plugin não aparece no HubSpot, e a integração não grava o objeto de comunicação do LinkedIn. O registro virou tarefa explícita de um agente, com uma nota marcada <code>[LIZARD-SALES:lote/item]</code> que permite auditar cada envio depois.</div></details>
+      <details class="lesson"><summary>Separar papéis só por instrução tem custo</summary><div class="body">Todos os agentes enxergam as ferramentas de envio e de escrita no CRM. A plataforma não permite tirá-las. O risco foi aceito e compensado com auditoria: <b>o Controle compara aprovado, enviado e registrado em 100% dos itens</b>.</div></details>
+      <details class="lesson"><summary>Mensagens na fila podem ser fundidas</summary><div class="body">Duas mensagens enviadas a um agente ocupado viraram um só turno, e um recado curto anulou a tarefa longa. Desde então, uma instrução por vez e confirmação pelo resultado, não pelo "ok".</div></details>
+    </div>
+  </section>
+
+  <section id="stack">
+    <div class="wrap">
+      <h2>Ferramentas</h2>
+      <p class="sub">Nada de código de produto: o sistema é feito de regras escritas, configuração de agentes e integrações.</p>
+      <div class="stack">
+        <span class="chip">OpenBot <small>· agentes e navegador</small></span>
+        <span class="chip">Modelos GPT via Codex <small>· execução</small></span>
+        <span class="chip">Claude <small>· reserva e auditoria</small></span>
+        <span class="chip">Claude Code <small>· arquitetura e conferência</small></span>
+        <span class="chip">HubSpot <small>· CRM e propriedades próprias</small></span>
+        <span class="chip">Gmail <small>· canal</small></span>
+        <span class="chip">LinkedIn <small>· canal</small></span>
+        <span class="chip">MCP <small>· conectores</small></span>
+        <span class="chip">CLI e API local <small>· acionar agentes</small></span>
+        <span class="chip">Python <small>· migração e cruzamentos</small></span>
+        <span class="chip">Markdown <small>· regras, filas e fechamentos</small></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Rômulo Pereira · Lizard · 2026. Página única, funciona sem internet: basta abrir o arquivo no navegador.</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var NODES = [
+    {id:"romulo", x:50, y:9,  kind:"human", n:"Rômulo", r:"aprova cada lote",
+      m:"Decide o que sai. Abre o dia, lê a fila e aprova, ajusta ou corta itens.",
+      yes:["Abre a rotina com uma frase","Aprova o lote digitando a frase exata","Responde objeções pessoalmente","Manda convites de conexão"],
+      no:["Não precisa montar a fila","Não registra nada no CRM à mão"]},
+    {id:"cso", x:50, y:33, kind:"agent", n:"Lizard CSO", r:"coordena o dia",
+      m:"Conduz a jornada do dia, do levantamento ao fechamento, sem executar o trabalho dos outros.",
+      yes:["Calcula o saldo do teto","Aciona os agentes na ordem certa","Monta a fila do dia em blocos","Entrega o fechamento"],
+      no:["Não envia mensagens","Não grava no CRM","Não aceita aprovação repassada"]},
+    {id:"farmer", x:9, y:62, kind:"agent", n:"Farmer", r:"lê as caixas",
+      m:"Ninguém que já recebeu contato fica sem resposta.",
+      yes:["Lê Gmail e LinkedIn desde a última rotina","Classifica respostas e destaca recusas","Confere pelo nome cada candidato a follow-up"],
+      no:["Não abre conversas (lê a prévia)","Não envia","Não trata leitura incompleta como \"sem resposta\""]},
+    {id:"followup", x:25.4, y:62, kind:"agent", n:"Follow-up", r:"calendário e texto",
+      m:"Cada pessoa em cadência recebe o próximo passo no dia certo, com o texto certo.",
+      yes:["Lista quem vence, com a mensagem original","Recalcula prazos em dias úteis","Escreve o follow-up no modelo aprovado"],
+      no:["Não toca em nenhum canal","Não troca de canal no follow-up","Não usa o histórico antigo sem triagem"]},
+    {id:"hubspot", x:41.8, y:62, kind:"agent", n:"HubSpot", r:"qualifica e registra",
+      m:"Garante que o CRM diga a verdade: quem é cada pessoa, em que situação está e o que aconteceu.",
+      yes:["Qualifica novas entradas por persona e situação","Registra cada envio com nota marcada","Cria a tarefa do próximo passo"],
+      no:["Não apaga nem mescla sem aprovação","Não cria propriedade sem aprovação","Não envia"]},
+    {id:"outbound", x:58.2, y:62, kind:"agent", n:"Outbound", r:"1º contato",
+      m:"Escreve o primeiro contato de cada pessoa apta, com o modelo certo, sem inventar nada.",
+      yes:["Confere grau de conexão e conversa existente","Escolhe canal e modelo pela persona","Troca só nome e assinatura"],
+      no:["Não reescreve o modelo","Não envia","Não usa InMail nem Premium"]},
+    {id:"envio", x:74.6, y:62, kind:"agent", n:"Envio", r:"só envia",
+      m:"Envia exatamente o que foi aprovado, para quem foi aprovado, com prova.",
+      yes:["Confere janela, teto, destino e mensagem nova","Envia o texto exato com intervalo","Devolve link e horário de cada item"],
+      no:["Não altera texto, destino ou canal","Não reenvia item incerto","Não grava no CRM","Não tenta login sozinho"]},
+    {id:"controle", x:91, y:62, kind:"agent", n:"Controle", r:"audita a semana",
+      m:"Diz com números e evidências se a operação funciona e propõe uma melhoria por semana.",
+      yes:["Compara aprovado × enviado × registrado em 100% dos itens","Mede respostas por canal, persona e modelo","Propõe uma mudança com critério de reavaliação"],
+      no:["Não declara vencedor com amostra pequena","Não altera regras sozinho"]},
+    {id:"linkedin", x:18, y:90, kind:"sys", n:"LinkedIn", r:"canal",
+      m:"Canal de primeiro contato e follow-up, usado no navegador do OpenBot com a conta do Rômulo.",
+      yes:["Mensagens a conexões de 1º grau","Leitura pela prévia das conversas"],
+      no:["Sem InMail, Premium ou convite automático"]},
+    {id:"gmail", x:40, y:90, kind:"sys", n:"Gmail", r:"canal",
+      m:"Canal de e-mail com remetente fixo. Follow-up sempre como resposta no mesmo fio.",
+      yes:["Envio só a endereços confirmados","Leitura de Entrada, Spam e devoluções"],
+      no:["Envio não aparece sozinho no CRM"]},
+    {id:"crm", x:72, y:90, kind:"crm", n:"HubSpot CRM", r:"fonte única",
+      m:"A única fonte de dados da operação. Tudo o que acontece nos canais termina registrado aqui.",
+      yes:["Persona, situação e retomada como propriedades próprias","Nota marcada por envio","Tarefas de follow-up com vencimento"],
+      no:["Planilhas e quadros não são cópia viva do CRM"]}
+  ];
+  var EDGES = [
+    ["romulo","cso"],
+    ["cso","farmer"],["cso","followup"],["cso","hubspot"],["cso","outbound"],["cso","envio"],["cso","controle"],
+    ["farmer","linkedin",1],["farmer","gmail",1],
+    ["followup","crm",1],["outbound","crm",1],["outbound","linkedin",1],["controle","crm",1],["cso","crm",1],
+    ["hubspot","crm"],["envio","linkedin"],["envio","gmail"]
+  ];
+  var byId = {}; NODES.forEach(function(n){byId[n.id]=n;});
+
+  function key(a,b){return a<b? a+"|"+b : b+"|"+a;}
+
+  function build(mapEl, svgEl, onClick){
+    var edgeEls = {}, nodeEls = {};
+    EDGES.forEach(function(e){
+      var a = byId[e[0]], b = byId[e[1]];
+      var p = document.createElementNS("http://www.w3.org/2000/svg","path");
+      var my = (a.y+b.y)/2;
+      p.setAttribute("d","M"+a.x+","+a.y+" C"+a.x+","+my+" "+b.x+","+my+" "+b.x+","+b.y);
+      p.setAttribute("class","edge"+(e[2]?" dash":""));
+      svgEl.appendChild(p);
+      edgeEls[key(e[0],e[1])] = p;
+    });
+    NODES.forEach(function(n){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "node "+n.kind;
+      b.style.left = n.x+"%"; b.style.top = n.y+"%";
+      b.innerHTML = '<span class="n">'+n.n+'</span><span class="r">'+n.r+'</span>';
+      b.setAttribute("aria-label", n.n+": "+n.r);
+      if(onClick) b.addEventListener("click", function(){onClick(n.id);});
+      mapEl.appendChild(b);
+      nodeEls[n.id] = b;
+    });
+    return {
+      highlight: function(nodes, edges){
+        mapEl.classList.toggle("dim", nodes.length>0);
+        Object.keys(nodeEls).forEach(function(k){nodeEls[k].classList.toggle("on", nodes.indexOf(k)>=0);});
+        Object.keys(edgeEls).forEach(function(k){edgeEls[k].classList.remove("on");});
+        (edges||[]).forEach(function(e){var el=edgeEls[key(e[0],e[1])]; if(el) el.classList.add("on");});
+      },
+      select: function(id){Object.keys(nodeEls).forEach(function(k){nodeEls[k].classList.toggle("sel", k===id);});}
+    };
+  }
+
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+
+  /* ---- mapa explicativo ---- */
+  var detail = document.getElementById("detail");
+  var m1 = build(document.getElementById("map"), document.getElementById("edges"), show);
+  function show(id){
+    var n = byId[id];
+    m1.select(id);
+    var rel = EDGES.filter(function(e){return e[0]===id||e[1]===id;});
+    var ids = [id]; rel.forEach(function(e){ids.push(e[0],e[1]);});
+    m1.highlight(ids, rel);
+    detail.innerHTML =
+      '<div><h3>'+esc(n.n)+'</h3><p class="mission">'+esc(n.m)+'</p></div>'+
+      '<div><h4>Faz</h4><ul class="yes">'+n.yes.map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+'</ul></div>'+
+      '<div><h4>Não faz</h4><ul class="no">'+n.no.map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+'</ul></div>';
+  }
+  show("cso");
+
+  /* ---- simulação ---- */
+  var STEPS = [
+    {t:"Rômulo abre o dia", n:["romulo","cso"], e:[["romulo","cso"]],
+      say:"abrir rotina comercial",
+      p:"Uma frase no chat do agente coordenador dispara o dia inteiro. Nada é enviado nesta fase.",
+      rule:"Rotina pode abrir a qualquer hora; envio só das 8h às 18h"},
+    {t:"O CSO lê o estado no CRM", n:["cso","crm"], e:[["cso","crm"]],
+      p:"Tarefas vencidas, atividades desde a última rotina e o fechamento anterior. Com isso calcula o saldo do teto do dia.",
+      art:"Teto do dia: LinkedIn 10 · e-mail 6\nUsado até agora: 0 · 0"},
+    {t:"Follow-up lista quem vence", n:["cso","followup","crm"], e:[["cso","followup"],["followup","crm"]],
+      p:"Busca no CRM quem está em cadência com follow-up vencendo, recalcula o prazo em dias úteis e traz a mensagem original de cada um.",
+      rule:"FU1 em 4 dias úteis, FU2 em mais 6"},
+    {t:"Farmer lê as caixas", n:["cso","farmer","linkedin","gmail"], e:[["cso","farmer"],["farmer","linkedin"],["farmer","gmail"]],
+      p:"Lê respostas novas no Gmail e no LinkedIn e confere, pessoa por pessoa, se algum candidato a follow-up respondeu. No LinkedIn, só pela prévia.",
+      art:"Giulia · Ápice        → sem resposta\nAlysson · Recon       → sem resposta\nMailanne · Nanuque    → sem resposta\nDaniela · Disal       → sem resposta\nRogério · Bradesco    → respondeu: \"Não estou mais no consórcio\""},
+    {t:"HubSpot qualifica e seleciona", n:["cso","hubspot","crm"], e:[["cso","hubspot"],["hubspot","crm"]],
+      p:"Classifica novas entradas por persona e situação e aponta quem está apto para primeiro contato, uma pessoa por empresa.",
+      art:"APTO · EM_CADENCIA · PENDENTE · BLOQUEADO"},
+    {t:"Follow-up escreve", n:["cso","followup"], e:[["cso","followup"]],
+      p:"Com a leitura do Farmer, finaliza o texto de cada follow-up no modelo aprovado e exclui quem respondeu ou recusou. Exemplo de texto:",
+      art:"FU1-LI-D-1209v2\nOi, Karoline. Queria entender uma coisa: hoje a renda do cotista contemplado chega pra vocês por extrato que ele mesmo envia, ou já vem de outra fonte?…"},
+    {t:"Outbound escreve primeiros contatos e retomadas", n:["cso","outbound","linkedin","crm"], e:[["cso","outbound"],["outbound","linkedin"],["outbound","crm"]],
+      p:"Confere o grau de conexão e se já existe conversa, escolhe o modelo pela persona e troca só o nome. Neste dia foram duas retomadas de contatos de um vendedor que saiu.",
+      art:"LI-D-1210v3\nOi, Luciana, tudo bem?\nA validação de renda na contemplação ainda gera muito atrito: o cotista fica esperando e o time de crédito corre atrás de documento.…"},
+    {t:"O CSO entrega a fila", n:["cso","romulo"], e:[["romulo","cso"]],
+      p:"Um arquivo em Markdown, em blocos: respostas recebidas, retornos combinados, follow-ups, retomadas e primeiros contatos. Cada item traz canal, modelo, texto exato e as evidências.",
+      art:"# Rotina comercial · 11/12 · 20261211\nAguardando aprovação de Rômulo.\n\nBloco 1 · Respostas recebidas (agradecer Rogério)\nBloco 3 · Follow-ups (4)\nBloco 4 · Retomadas (2)"},
+    {t:"Rômulo aprova", n:["romulo","cso"], e:[["romulo","cso"]],
+      say:"Aprovo o lote 20261211",  /* 12h16 */
+      p:"Pode aprovar tudo, cortar itens (\"exceto 03 e 07\") ou mudar um texto. Só vale se ele mesmo digitar no chat.",
+      rule:"R-32 · aprovação repassada não libera envio"},
+    {t:"Envio confere e envia", n:["cso","envio","linkedin","gmail"], e:[["cso","envio"],["envio","linkedin"],["envio","gmail"]],
+      p:"Para cada item: janela e teto, destino igual ao do CRM, nenhuma mensagem nova da pessoa. Envia o texto exato, confirma em Enviados e espera o intervalo antes do próximo.",
+      art:"12h20 Rogério · LinkedIn · agradecimento\n12h23 Mailanne · LinkedIn · FU1\n12h25 Giulia · e-mail · FU1\n12h25 Daniela · LinkedIn · FU1\n12h30 Alysson · e-mail · FU1\n12h31 Luciana · LinkedIn · retomada\n12h35 Ribamar · e-mail · retomada"},
+    {t:"HubSpot registra", n:["cso","hubspot","crm"], e:[["cso","hubspot"],["hubspot","crm"]],
+      p:"Cada envio vira uma nota marcada no contato e na empresa, a situação passa a EM_CADENCIA e nasce a tarefa do próximo follow-up.",
+      art:"[LIZARD-SALES:20261211/20261211-03]\nsituação: EM_CADENCIA\ntarefa: FU2 · 21/12 às 9h"},
+    {t:"Fechamento do dia", n:["cso","romulo"], e:[["romulo","cso"]],
+      p:"O CSO cruza o aprovado, o enviado e o registrado e entrega o resultado.",
+      art:"Resultado: 7 de 7 enviados, confirmados nos canais\ne registrados no HubSpot. 0 bloqueios, 0 incertos.\nTeto usado: LinkedIn 3/10 · e-mail 3/6\n(o agradecimento não conta no teto)"},
+    {t:"Toda segunda: auditoria", n:["controle","crm","cso"], e:[["cso","controle"],["controle","crm"]],
+      p:"O Controle compara a semana inteira, mede respostas por canal, persona e modelo com denominador, e propõe uma única mudança com critério para reavaliar.",
+      rule:"Amostra pequena é sinal, não vencedor"}
+  ];
+  var m2 = build(document.getElementById("map2"), document.getElementById("edges2"));
+  var i = 0, timer = null;
+  var elN = document.getElementById("stepN"), elT = document.getElementById("stepT"), elB = document.getElementById("stepBody");
+  var bar = document.getElementById("bar"), prev = document.getElementById("prev"), next = document.getElementById("next"), play = document.getElementById("play");
+  var dots = document.getElementById("dots");
+  STEPS.forEach(function(_,k){
+    var d = document.createElement("button"); d.type="button"; d.textContent = k+1;
+    d.setAttribute("aria-label","Passo "+(k+1));
+    d.addEventListener("click", function(){stop(); go(k);});
+    dots.appendChild(d);
+  });
+  function go(k){
+    i = Math.max(0, Math.min(STEPS.length-1, k));
+    var s = STEPS[i];
+    elN.textContent = "Passo "+(i+1)+" de "+STEPS.length;
+    elT.textContent = s.t;
+    var h = "";
+    if(s.say) h += '<div class="say">'+esc(s.say)+'</div>';
+    h += "<p>"+esc(s.p)+"</p>";
+    if(s.art) h += '<div class="artifact">'+esc(s.art)+'</div>';
+    if(s.rule) h += '<span class="rule">'+esc(s.rule)+'</span>';
+    elB.innerHTML = h;
+    m2.highlight(s.n, s.e);
+    bar.style.width = ((i+1)/STEPS.length*100)+"%";
+    prev.disabled = i===0; next.disabled = i===STEPS.length-1;
+    Array.prototype.forEach.call(dots.children, function(d,k){d.classList.toggle("on", k===i);});
+  }
+  function stop(){ if(timer){clearInterval(timer); timer=null; play.textContent="▶ Rodar";} }
+  prev.addEventListener("click", function(){stop(); go(i-1);});
+  next.addEventListener("click", function(){stop(); go(i+1);});
+  play.addEventListener("click", function(){
+    if(timer){stop(); return;}
+    if(i===STEPS.length-1) go(0);
+    play.textContent = "❚❚ Pausar";
+    timer = setInterval(function(){ if(i>=STEPS.length-1){stop(); return;} go(i+1); }, 3200);
+  });
+  document.addEventListener("keydown", function(ev){
+    var r = document.getElementById("dia").getBoundingClientRect();
+    if(r.top > window.innerHeight*0.6 || r.bottom < window.innerHeight*0.3) return;
+    if(ev.target && /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
+    if(ev.key==="ArrowRight"){stop(); go(i+1);} else if(ev.key==="ArrowLeft"){stop(); go(i-1);}
+  });
+  go(0);
+})();
+</script>
+</body>
+</html>
